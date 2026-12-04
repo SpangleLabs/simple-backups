@@ -135,6 +135,41 @@ class SqliteSource(Source):
         )
 
 
+@register_source
+class Command(Source):
+    type = "command"
+
+    def __init__(
+            self,
+            name: str,
+            schedule: Schedule,
+            command: list[str],
+            cmd_out_path: str,
+    ) -> None:
+        super().__init__(name, schedule)
+        self.command = command
+        self.cmd_out_path = cmd_out_path
+
+    def backup(self, backup_timestamp: datetime) -> str:
+        logger.info("Running command: %s", self.command)
+        process = subprocess.Popen(self.command, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        out, err = process.communicate()
+        process.wait()
+        if not os.path.exists(self.cmd_out_path) or os.path.getsize(self.cmd_out_path) == 0:
+            raise Exception(f"mysqldump failed. stderr={err}\nstdout={out}")
+        return self.cmd_out_path
+
+    @classmethod
+    def from_json(cls, config: Dict, schedule_factory: ScheduleFactory) -> 'Source':
+        schedule = schedule_factory.from_name(config["schedule"])
+        return cls(
+            config["name"],
+            schedule,
+            config["command"],
+            config["cmd_out_path"],
+        )
+
+
 class SSHRemoteFile(Source, ABC):
     def __init__(self, name: str, schedule: Schedule, host: str, user: str, password: str):
         super().__init__(name, schedule)
