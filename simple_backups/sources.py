@@ -143,7 +143,7 @@ class Command(Source):
             self,
             name: str,
             schedule: Schedule,
-            command: list[str],
+            command: str,
             cmd_out_path: str,
     ) -> None:
         super().__init__(name, schedule)
@@ -152,7 +152,7 @@ class Command(Source):
 
     def backup(self, backup_timestamp: datetime) -> str:
         logger.info("Running command: %s", self.command)
-        process = subprocess.Popen(self.command, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        process = subprocess.Popen(["bash", "-c", self.command], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         out, err = process.communicate()
         process.wait()
         if not os.path.exists(self.cmd_out_path) or os.path.getsize(self.cmd_out_path) == 0:
